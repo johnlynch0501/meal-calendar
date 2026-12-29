@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meal Calendar</title>
+
+  <!-- PWA & iPadOS Home Screen metadata -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#f6effc" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Meal Calendar" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="17" rx="3"></rect>
+            <path d="M8 2v4M16 2v4M3 10h18"></path>
+            <path d="M12 14a3 3 0 0 0 0 4"></path>
+          </svg>
+        </div>
+        <h1>Meal Calendar</h1>
+      </div>
+
+      <nav id="pageNav" class="segmented page-nav has-thumb" aria-label="Primary pages">
+        <span class="sliding-thumb" aria-hidden="true"></span>
+        <button id="pageCalendarBtn" type="button" class="seg-btn active" aria-pressed="true">Calendar</button>
+        <button id="pageRecipesBtn" type="button" class="seg-btn" aria-pressed="false">
+          <span>Recipes</span>
+          <span id="navRecipesCount" class="nav-count tabular" hidden>0</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="topbar-actions">
+      <div id="viewToggleSlot" class="view-toggle-slot">
+        <div id="viewModeToggle" class="segmented has-thumb" role="group" aria-label="Calendar view">
+          <span class="sliding-thumb" aria-hidden="true"></span>
+          <button id="viewMonthBtn" type="button" class="seg-btn active" aria-pressed="true">Month</button>
+          <button id="viewWeekBtn" type="button" class="seg-btn" aria-pressed="false">Week</button>
+        </div>
+      </div>
+
+      <button id="goalBtn" type="button" class="chip-btn" aria-label="Change daily calorie goal">
+        <span class="chip-label">Goal</span>
+        <span id="goalBtnValue" class="chip-value tabular">2,000</span>
+        <span class="chip-unit">kcal</span>
+      </button>
+
+      <button id="backupBtn" type="button" class="icon-btn" aria-label="Backup and restore saved meals" title="Backup / Restore">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+          <polyline points="17 21 17 13 7 13 7 21"></polyline>
+          <polyline points="7 3 7 8 15 8"></polyline>
+        </svg>
+      </button>
+
+      <button id="themeBtn" type="button" class="icon-btn" aria-label="Toggle dark mode" title="Toggle light/dark mode">
+        <svg id="themeIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="pageStage" class="page-stage">
+    <!-- ==================== PAGE 1: CALENDAR ==================== -->
+    <main id="calendarPage" class="layout">
+      <!-- Left / Main panel: Month or Week Calendar -->
+      <section class="card calendar-panel" aria-label="Meal calendar">
+        <div class="calendar-nav">
+          <div class="nav-title-group">
+            <h2 id="periodLabel"></h2>
+          </div>
+
+          <div class="nav-controls">
+            <button id="prevPeriodBtn" type="button" class="icon-btn soft" aria-label="Previous period">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 18l-6-6 6-6"></path>
+              </svg>
+            </button>
+            <button id="todayBtn" type="button" class="soft-pill">Today</button>
+            <button id="nextPeriodBtn" type="button" class="icon-btn soft" aria-label="Next period">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18l6-6-6-6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="weekdaysRow" class="weekdays" aria-hidden="true">
+          <div>Mon</div><div>Tue</div><div>Wed</div>
+          <div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+        </div>
+
+        <div id="calendarStage" class="calendar-stage">
+          <div id="calendarGrid" class="calendar-grid"></div>
+        </div>
+      </section>
+
+      <!-- Right / Detail panel: Selected Day Ring, Quick Add & Grouped Meals -->
+      <aside class="card day-panel" aria-label="Selected day details">
+        <div class="day-header">
+          <div>
+            <p id="selectedDateSub" class="day-sub"></p>
+            <h2 id="selectedDateTitle"></h2>
+          </div>
+          <span id="mealCountBadge" class="count-badge tabular">0 meals</span>
+        </div>
+
+        <!-- Calorie Ring Hero -->
+        <div class="hero-summary">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="-10 -10 140 140" aria-hidden="true">
+              <defs>
+                <linearGradient id="ringGradAccent" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#a855f7"></stop>
+                  <stop offset="55%" stop-color="#d946ef"></stop>
+                  <stop offset="100%" stop-color="#ff4d9d"></stop>
+                </linearGradient>
+                <linearGradient id="ringGradWarn" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#f59e0b"></stop>
+                  <stop offset="100%" stop-color="#fb7185"></stop>
+                </linearGradient>
+                <linearGradient id="ringGradDanger" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ff3b7f"></stop>
+                  <stop offset="100%" stop-color="#ff5e57"></stop>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="60" cy="60" r="50"></circle>
+              <circle id="ringProgress" class="ring-fill" cx="60" cy="60" r="50"></circle>
+            </svg>
+            <div class="ring-center">
+              <span id="ringCalories" class="ring-value tabular">0</span>
+              <span class="ring-unit">kcal</span>
+            </div>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-main">
+              <span id="ringRemaining" class="stat-big tabular">2,000 kcal</span>
+              <span id="ringStatus" class="stat-label">remaining today</span>
+            </div>
+            <div class="stat-row">
+              <div class="mini-stat">
+                <span class="mini-label">Goal</span>
+                <span id="ringGoalLine" class="mini-val tabular">2,000</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">Progress</span>
+                <span id="ringPercent" class="mini-val tabular">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add / Edit Meal Card -->
+        <form id="mealForm" class="meal-form">
+          <div class="form-head">
+            <span id="formTitle" class="form-title">Quick Add Meal</span>
+            <div class="form-head-actions">
+              <button id="openPresetPickerBtn" type="button" class="mini-glass-btn">From Saved</button>
+              <button id="cancelEditBtn" type="button" class="text-btn" hidden>Cancel</button>
+            </div>
+          </div>
+
+          <div id="mealTypePills" class="pill-group has-thumb" role="group" aria-label="Meal category">
+            <span class="sliding-thumb" aria-hidden="true"></span>
+            <button type="button" class="cat-pill active" data-type="Breakfast" aria-pressed="true">Breakfast</button>
+            <button type="button" class="cat-pill" data-type="Lunch" aria-pressed="false">Lunch</button>
+            <button type="button" class="cat-pill" data-type="Dinner" aria-pressed="false">Dinner</button>
+            <button type="button" class="cat-pill" data-type="Snack" aria-pressed="false">Snack</button>
+          </div>
+
+          <input id="mealName" type="text" placeholder="What did you eat? (e.g., Greek yogurt bowl)" autocomplete="off" required />
+
+          <div class="form-row">
+            <div class="kcal-input-wrap">
+              <input id="mealCalories" type="number" inputmode="numeric" min="0" max="10000" placeholder="Calories" required />
+              <span class="kcal-suffix">kcal</span>
+            </div>
+            <button id="submitMealBtn" type="submit" class="primary-btn">Add Meal</button>
+          </div>
+        </form>
+
+        <!-- Grouped Meals List -->
+        <div id="mealGroups" class="meal-groups"></div>
+      </aside>
+    </main>
+
+    <!-- ==================== PAGE 2: RECIPES & PRESETS ==================== -->
+    <main id="recipesPage" class="layout recipes-layout" hidden>
+      <!-- Left / Main panel: Saved Preset Library -->
+      <section class="card recipes-library-panel" aria-label="Saved meals and recipes">
+        <div class="recipes-header">
+          <div>
+            <p class="day-sub">Meal Library</p>
+            <h2>Saved Meals &amp; Recipes</h2>
+          </div>
+
+          <div class="recipes-header-controls">
+            <label class="date-target-chip" for="recipeLogDate">
+              <span class="chip-label">Log to</span>
+              <input id="recipeLogDate" type="date" aria-label="Target calendar date for logging presets" />
+            </label>
+            <span id="recipesCountBadge" class="count-badge tabular">0 saved</span>
+          </div>
+        </div>
+
+        <div class="recipes-toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M21 21l-4.35-4.35"></path>
+            </svg>
+            <input id="recipeSearch" type="search" placeholder="Search meals or ingredients..." autocomplete="off" />
+          </div>
+
+          <div id="recipeFilterPills" class="filter-pills has-thumb" role="group" aria-label="Filter recipes by category">
+            <span class="sliding-thumb" aria-hidden="true"></span>
+            <button type="button" class="cat-pill active" data-filter="All" aria-pressed="true">All</button>
+            <button type="button" class="cat-pill" data-filter="Breakfast" aria-pressed="false">Breakfast</button>
+            <button type="button" class="cat-pill" data-filter="Lunch" aria-pressed="false">Lunch</button>
+            <button type="button" class="cat-pill" data-filter="Dinner" aria-pressed="false">Dinner</button>
+            <button type="button" class="cat-pill" data-filter="Snack" aria-pressed="false">Snack</button>
+          </div>
+        </div>
+
+        <div id="recipesGrid" class="recipes-grid"></div>
+      </section>
+
+      <!-- Right / Editor panel: Add or Edit Preset / Recipe -->
+      <aside class="card recipe-editor-panel" aria-label="Add or edit preset meal">
+        <div class="day-header">
+          <div>
+            <p class="day-sub">Preset Builder</p>
+            <h2 id="recipeFormTitle">New Meal / Recipe</h2>
+          </div>
+          <button id="cancelRecipeEditBtn" type="button" class="text-btn" hidden>Cancel</button>
+        </div>
+
+        <form id="recipeForm" class="recipe-form">
+          <div id="recipeTypePills" class="pill-group has-thumb" role="group" aria-label="Preset meal category">
+            <span class="sliding-thumb" aria-hidden="true"></span>
+            <button type="button" class="cat-pill active" data-type="Breakfast" aria-pressed="true">Breakfast</button>
+            <button type="button" class="cat-pill" data-type="Lunch" aria-pressed="false">Lunch</button>
+            <button type="button" class="cat-pill" data-type="Dinner" aria-pressed="false">Dinner</button>
+            <button type="button" class="cat-pill" data-type="Snack" aria-pressed="false">Snack</button>
+          </div>
+
+          <div class="field-group">
+            <label for="recipeName">Meal Name</label>
+            <input id="recipeName" type="text" placeholder="e.g., Chicken pesto pasta" autocomplete="off" required />
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="recipeCalories">Calories (per serving)</label>
+              <div class="kcal-input-wrap">
+                <input id="recipeCalories" type="number" inputmode="numeric" min="0" max="10000" placeholder="520" required />
+                <span class="kcal-suffix">kcal</span>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="recipeServings">Servings</label>
+              <input id="recipeServings" type="number" inputmode="numeric" min="1" max="50" placeholder="1" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="recipePrepTime">Prep / Cook Time <span class="label-opt">(optional)</span></label>
+            <input id="recipePrepTime" type="text" placeholder="e.g., 20 min" autocomplete="off" />
+          </div>
+
+          <div class="field-group">
+            <label for="recipeIngredients">Ingredients <span class="label-opt">(one per line, optional)</span></label>
+            <textarea id="recipeIngredients" rows="4" placeholder="150g chicken breast&#10;80g wholewheat pasta&#10;1 tbsp green pesto"></textarea>
+          </div>
+
+          <div class="aldi-cost-section">
+            <div class="aldi-section-head">
+              <span class="aldi-section-title">Cost &amp; Aldi Database</span>
+              <span id="aldiDbStatus" class="aldi-db-badge">Loading...</span>
+            </div>
+
+            <div class="search-wrap aldi-search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M21 21l-4.35-4.35"></path>
+              </svg>
+              <input id="aldiIngredientSearch" type="search" placeholder="Search Aldi products (e.g., chicken, pasta)..." autocomplete="off" />
+            </div>
+
+            <div id="aldiSearchResults" class="aldi-results" hidden></div>
+
+            <div id="recipeAldiList" class="aldi-items-list"></div>
+
+            <div id="recipeCostBox" class="cost-summary-box" hidden>
+              <div class="cost-summary-row">
+                <span class="cost-label">Recipe cost (used)</span>
+                <strong id="recipeUsedCost" class="cost-value tabular">£0.00</strong>
+              </div>
+              <div id="recipePerServingRow" class="cost-summary-row sub" hidden>
+                <span class="cost-label">Cost per serving</span>
+                <span id="recipePerServingCost" class="cost-sub-val tabular">£0.00</span>
+              </div>
+              <div class="cost-summary-row sub">
+                <span class="cost-label">Full packs total</span>
+                <span id="recipePackCost" class="cost-sub-val tabular">£0.00</span>
+              </div>
+              <div class="cost-summary-row kcal-row">
+                <span class="cost-label">Aldi calories total</span>
+                <strong id="recipeAldiKcalTotal" class="cost-kcal tabular">0 kcal</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="recipeInstructions">Recipe / Notes <span class="label-opt">(optional)</span></label>
+            <textarea id="recipeInstructions" rows="4" placeholder="Cook pasta, grill chicken, and toss together with pesto..."></textarea>
+          </div>
+
+          <button id="submitRecipeBtn" type="submit" class="primary-btn full">Save Meal / Recipe</button>
+        </form>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Daily Goal Modal -->
+  <div id="goalModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+      <div class="modal-head">
+        <h3 id="goalModalTitle">Daily Calorie Goal</h3>
+        <button id="closeGoalModal" type="button" class="icon-btn soft" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-desc">Used to color-code calendar days and calculate your daily remaining target.</p>
+      <form id="goalForm" class="goal-form">
+        <div class="kcal-input-wrap">
+          <input id="goalModalInput" type="number" inputmode="numeric" min="500" max="10000" step="50" required />
+          <span class="kcal-suffix">kcal / day</span>
+        </div>
+        <div id="goalPresetRow" class="preset-row">
+          <button type="button" class="preset-pill tabular" data-goal="1500">1,500</button>
+          <button type="button" class="preset-pill tabular" data-goal="1800">1,800</button>
+          <button type="button" class="preset-pill tabular" data-goal="2000">2,000</button>
+          <button type="button" class="preset-pill tabular" data-goal="2200">2,200</button>
+          <button type="button" class="preset-pill tabular" data-goal="2500">2,500</button>
+        </div>
+        <button type="submit" class="primary-btn full">Save Goal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Recipe Detail Modal -->
+  <div id="recipeDetailModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet wide" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal-head">
+        <div class="detail-head-text">
+          <span id="detailCategory" class="detail-cat"></span>
+          <h3 id="detailTitle"></h3>
+        </div>
+        <button id="closeRecipeDetailModal" type="button" class="icon-btn soft" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div id="detailMetaRow" class="detail-meta-row"></div>
+
+      <div id="detailIngredientsWrap" class="detail-section" hidden>
+        <h4>Ingredients</h4>
+        <ul id="detailIngredientsList" class="detail-list"></ul>
+      </div>
+
+      <div id="detailInstructionsWrap" class="detail-section" hidden>
+        <h4>Recipe / Notes</h4>
+        <p id="detailInstructionsText" class="detail-instructions"></p>
+      </div>
+
+      <div class="detail-actions">
+        <button id="detailLogBtn" type="button" class="primary-btn">Add to Today</button>
+        <button id="detailEditBtn" type="button" class="soft-pill">Edit</button>
+        <button id="detailDeleteBtn" type="button" class="danger-pill">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preset Quick-Picker Modal (opened from Calendar page) -->
+  <div id="presetPickerModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet wide" role="dialog" aria-modal="true" aria-labelledby="presetPickerTitle">
+      <div class="modal-head">
+        <div class="detail-head-text">
+          <span class="day-sub">Quick Log Preset</span>
+          <h3 id="presetPickerTitle">Add to <span id="pickerTargetLabel">Today</span></h3>
+        </div>
+        <button id="closePresetPickerModal" type="button" class="icon-btn soft" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="search-wrap picker-search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M21 21l-4.35-4.35"></path>
+        </svg>
+        <input id="pickerSearch" type="search" placeholder="Search saved meals..." autocomplete="off" />
+      </div>
+
+      <div id="pickerList" class="picker-list"></div>
+    </div>
+  </div>
+
+  <!-- Backup & Restore Modal -->
+  <div id="backupModal" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+      <div class="modal-head">
+        <h3 id="backupModalTitle">Backup &amp; Restore</h3>
+        <button id="closeBackupModal" type="button" class="icon-btn soft" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="modal-desc">Save a copy of your recipes, saved meals, and calorie log to your iPad's Files app (iCloud Drive). Restoring safely adds any missing items without overwriting newer ones.</p>
+      <p id="lastBackupText" class="backup-status"></p>
+      <div class="backup-actions">
+        <button id="exportBackupBtn" type="button" class="primary-btn full">Download Backup (.json)</button>
+        <button id="importBackupBtn" type="button" class="soft-pill full-pill">Restore from Backup</button>
+        <input id="importBackupInput" type="file" accept=".json,application/json" hidden />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button id="toastActionBtn" type="button" class="text-btn" hidden>View</button>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
